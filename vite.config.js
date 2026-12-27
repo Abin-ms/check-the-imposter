@@ -38,7 +38,7 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  const cacheableAsset = request.destination === "script" || request.destination === "style" || request.destination === "image" || request.destination === "font";
+  const cacheableAsset = request.destination === "script" || request.destination === "style" || request.destination === "image" || request.destination === "font" || request.destination === "worker";
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => { if (response.ok) caches.open(CACHE).then(cache => cache.put("./index.html", response.clone())); return response; }).catch(async () => (await caches.open(CACHE)).match("./index.html")));
   } else if (cacheableAsset) {
