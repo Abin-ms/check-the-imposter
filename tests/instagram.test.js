@@ -21,6 +21,15 @@ test('sample set logic identifies bob, diana, and three mutuals', async () => {
   assert.deepEqual(names(result.mutuals), ['alice', 'charlie', 'duplicate']);
 });
 
+test('fake ZIP is importable and produces deterministic demo results', async () => {
+  const archive = await readFile(new URL('../samples/fake-instagram-export.zip', import.meta.url));
+  const source = await importInstagramFiles([browserFile('fake-instagram-export.zip', archive)]);
+  const result = compareAccounts(source);
+  assert.deepEqual(names(result.notFollowingBack), ['demo_bob']);
+  assert.deepEqual(names(result.fans), ['demo_diana']);
+  assert.deepEqual(names(result.mutuals), ['demo_alice', 'demo_charlie']);
+});
+
 test('merges multiple follower parts and removes duplicates ignoring case', async () => {
   const source = await importInstagramFiles([
     jsonFile('followers_1.json', [account('Alice', 1)]),

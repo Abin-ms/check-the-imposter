@@ -47,6 +47,12 @@ npm run build
 npm run preview
 ```
 
+For a GitHub Pages build from Windows PowerShell or Command Prompt, use the cross-platform npm script:
+
+```sh
+npm run build:github-pages
+```
+
 Tests exercise the production importer, malicious and malformed input, ZIP decompression limits, prototype/XSS-style data, set logic, and CSV export. CI runs tests and a production dependency audit before building.
 
 ## Deploy
@@ -74,7 +80,7 @@ The build generates one versioned `sw.js` from the exact output files, including
 
 ## Tests and sample data
 
-Run `npm test`. Sample files are in `samples/`; expected set results are `bob` (not following back), `diana` (fan), and `alice`, `charlie`, `duplicate` (mutuals).
+Run `npm test`. Fake sample files are in `samples/fake-demo/`, and `samples/fake-instagram-export.zip` is a ready-to-import ZIP. Expected demo results are `demo_bob` (not following back), `demo_diana` (fan), and `demo_alice` / `demo_charlie` (mutuals). These are fictional test accounts; do not use them as real profile links.
 
 ## Rollback
 
