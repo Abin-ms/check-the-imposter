@@ -67,6 +67,10 @@ test('rejects path traversal and otherwise reads correctly scoped ZIP entries', 
     '../connections/followers_and_following/followers_2.json': JSON.stringify([account('evil')])
   });
   await assert.rejects(importInstagramFiles([browserFile('unsafe.zip', unsafe)]), /path-traversing/);
+  const absolute = makeZip({
+    'C:/connections/followers_and_following/followers_2.json': JSON.stringify([account('evil')])
+  });
+  await assert.rejects(importInstagramFiles([browserFile('absolute.zip', absolute)]), /path-traversing/);
   const archive = makeZip({
     'unrelated/ignored.txt': 'payload',
     'connections/followers_and_following/followers_1.json': JSON.stringify([account('alice')]),

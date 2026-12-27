@@ -109,7 +109,7 @@ function mergeUnique(records) {
 }
 
 function isSafeZipPath(name) {
-  return !name.startsWith("/") && !name.includes("\\") &&
+  return !name.startsWith("/") && !/^[a-z]:\//i.test(name) && !name.includes("\\") &&
     !name.split("/").some((part) => part === ".." || part === ".");
 }
 
