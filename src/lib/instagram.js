@@ -177,7 +177,7 @@ async function readZip(file, onProgress = () => {}) {
 
   const textByName = new Map();
   let expanded = 0;
-  for (const entry of wanted) {
+  for (const [entryIndex, entry] of wanted.entries()) {
     const local = new DataView(await file.slice(entry.localOffset, entry.localOffset + 30).arrayBuffer());
     if (readU32(local, 0) !== 0x04034b50) throw new Error("The ZIP contains an invalid file header.");
     const nameLength = readU16(local, 26);
@@ -217,6 +217,7 @@ async function readZip(file, onProgress = () => {}) {
     } else {
       throw new Error(`Unsupported ZIP compression method ${entry.method}.`);
     }
+    onProgress((entryIndex + 1) / wanted.length);
   }
   const followers = [];
   for (const entry of followerFiles) followers.push(...parseListJson(textByName.get(entry.name) ?? "", entry.name));
@@ -225,19 +226,24 @@ async function readZip(file, onProgress = () => {}) {
   return { followers: mergeUnique(followers), following: mergeUnique(following) };
 }
 
-async function readIndividualFiles(files) {
+async function readIndividualFiles(files, onProgress = () => {}) {
   const followerFiles = files.filter((file) => /^followers(?:_\d+)?\.json$/i.test(file.name));
   const followingFile = files.find((file) => /^following\.json$/i.test(file.name));
   if (!followerFiles.length || !followingFile) {
     throw new Error("Select at least one followers_1.json file and the following.json file. Include every followers_2.json, followers_3.json, etc. file too.");
   }
   const followers = [];
+  let completed = 0;
+  const count = followerFiles.length + 1;
   for (const file of followerFiles) {
     followers.push(...parseListJson(await file.text(), file.name));
+    onProgress(++completed / count);
   }
+  const following = mergeUnique(parseListJson(await followingFile.text(), followingFile.name));
+  onProgress(1);
   return {
     followers: mergeUnique(followers),
-    following: mergeUnique(parseListJson(await followingFile.text(), followingFile.name))
+    following
   };
 }
 
@@ -245,8 +251,8 @@ export async function importInstagramFiles(fileList, onProgress = () => {}) {
   const files = [...fileList];
   if (!files.length) throw new Error("Choose an Instagram ZIP or JSON files first.");
   if (files.length > MAX_SELECTED_FILES) throw new Error(`Select no more than ${MAX_SELECTED_FILES} files at a time.`);
-  const identities = files.map((file) => `${file.name.toLowerCase()}|${file.size}|${file.lastModified}`);
-  if (new Set(identities).size !== identities.length) throw new Error("The selection contains duplicate files. Select each export file only once.");
+  const identities = files.map((file) => file.name.toLowerCase());
+  if (new Set(identities).size !== identities.length) throw new Error("The selection contains duplicate or ambiguous filenames. Select each export file only once.");
   const totalSize = files.reduce((sum, file) => sum + file.size, 0);
   if (files.some((file) => file.size > MAX_FILE_BYTES)) {
     throw new Error("A selected file is larger than the 100 MB safety limit. Try downloading only Followers and following.");
@@ -260,7 +266,7 @@ export async function importInstagramFiles(fileList, onProgress = () => {}) {
     throw new Error("Upload one ZIP by itself, or select individual JSON files. Do not mix ZIP and JSON files.");
   }
   onProgress(0.2);
-  return readIndividualFiles(files);
+  return readIndividualFiles(files, onProgress);
 }
 
 export function compareAccounts({ followers, following }) {

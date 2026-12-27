@@ -79,7 +79,7 @@ test('rejects path traversal and otherwise reads correctly scoped ZIP entries', 
 
 test('rejects duplicate file selections and more than 100 selected files', async () => {
   const follower = jsonFile('followers_1.json', []);
-  await assert.rejects(importInstagramFiles([follower, { ...follower }]), /duplicate files/);
+  await assert.rejects(importInstagramFiles([follower, { ...follower }]), /duplicate or ambiguous filenames/);
   const many = Array.from({ length: 101 }, (_, index) => jsonFile(`followers_${index + 1}.json`, []));
   await assert.rejects(importInstagramFiles(many), /no more than 100 files/);
 });

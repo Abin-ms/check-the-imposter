@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { compareAccounts, downloadCsv, importInstagramFiles } from "./lib/instagram.js";
+import { downloadCsv } from "./lib/instagram.js";
 
 const TABS = [
   { id: "notFollowingBack", label: "Not following back", description: "You follow them, but they don't follow you." },
@@ -12,6 +12,7 @@ export default function App() {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [results, setResults] = useState(null);
   const [activeTab, setActiveTab] = useState("notFollowingBack");
@@ -31,20 +32,34 @@ export default function App() {
     setError("");
     if (!files?.length) return;
     setLoading(true);
-    try {
-      const source = await importInstagramFiles(files);
-      const compared = compareAccounts(source);
-      setResults({ ...compared, totalFollowers: source.followers.length, totalFollowing: source.following.length });
-      setActiveTab("notFollowingBack");
-      setSearch("");
-      setPage(1);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong while reading the export.");
-      setResults(null);
-    } finally {
-      setLoading(false);
+    setProgress(0);
+    const worker = new Worker(new URL("./import.worker.js", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }) => {
+      if (data.type === "progress") setProgress(Math.round(data.progress * 100));
+      if (data.type === "success") {
+        setResults(data.result);
+        setActiveTab("notFollowingBack");
+        setSearch("");
+        setPage(1);
+        setLoading(false);
+        worker.terminate();
+      }
+      if (data.type === "error") {
+        setError(data.message);
+        setResults(null);
+        setLoading(false);
+        worker.terminate();
+      }
       if (inputRef.current) inputRef.current.value = "";
-    }
+    };
+    worker.onerror = () => {
+      setError("Something went wrong while reading the export. Please try again.");
+      setResults(null);
+      setLoading(false);
+      worker.terminate();
+      if (inputRef.current) inputRef.current.value = "";
+    };
+    worker.postMessage({ type: "import", files: [...files] });
   }
 
   const current = results?.[activeTab] ?? [];
@@ -107,7 +122,7 @@ export default function App() {
             onDrop={(event) => { event.preventDefault(); setDragging(false); processFiles(event.dataTransfer.files); }}
           >
             <div className="upload-icon">↑</div>
-            <h2>{loading ? "Reading your export…" : "Drop your Instagram export here"}</h2>
+            <h2>{loading ? `Reading your export… ${progress}%` : "Drop your Instagram export here"}</h2>
             <p>Upload your ZIP file, or select the followers and following JSON files.</p>
             <button className="primary-button" disabled={loading} onClick={() => inputRef.current?.click()}>
               {loading ? "Please wait…" : "Choose files"}
