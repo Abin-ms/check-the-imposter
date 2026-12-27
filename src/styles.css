@@ -29,6 +29,28 @@ button {
     transition: background .2s, color .2s
 }
 
+.update-prompt {
+    position: fixed;
+    z-index: 10;
+    right: 12px;
+    bottom: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--line, #27324b);
+    border-radius: 10px;
+    background: var(--panel, #131b30);
+    color: var(--text, #f4f5fb);
+    box-shadow: 0 4px 18px #0005;
+    font-size: 12px;
+}
+
+.update-prompt button {
+    margin-left: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--accent2, #b4adff);
+    font-weight: 700;
+}
+
 .dark {
     --bg: #0b1020;
     --panel: #131b30;

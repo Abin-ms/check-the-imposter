@@ -19,6 +19,13 @@ export default function App() {
   const [sort, setSort] = useState("alpha");
   const [page, setPage] = useState(1);
   const [dark, setDark] = useState(true);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+
+  React.useEffect(() => {
+    const announce = () => setUpdateAvailable(true);
+    window.addEventListener("app-update-available", announce);
+    return () => window.removeEventListener("app-update-available", announce);
+  }, []);
 
   async function processFiles(files) {
     setError("");
@@ -74,9 +81,10 @@ export default function App() {
 
   return (
     <main className={dark ? "app dark" : "app light"}>
+      {updateAvailable && <div className="update-prompt" role="status">New version available. <button onClick={() => window.dispatchEvent(new Event("activate-app-update"))}>Reload</button></div>}
       <header className="topbar">
         <a className="brand" href="#" aria-label="Check the Imposter home">
-          <span className="brand-mark">✓</span><span>check the <b>imposter</b></span>
+          <span className="brand-mark">✓</span><span>Find that <b>Unfollower</b></span>
         </a>
         <button className="theme-toggle" onClick={() => setDark(!dark)} aria-label="Toggle colour theme">
           {dark ? "☀ Light mode" : "☾ Dark mode"}
