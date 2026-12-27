@@ -11,6 +11,15 @@ const base = process.env.GITHUB_PAGES === "true" ? "/check-the-imposter/" : "/";
 export default defineConfig({
   base,
   plugins: [react(), {
+    name: "remove-production-csp-meta-in-dev",
+    transformIndexHtml: {
+      order: "pre",
+      handler(html, context) {
+        if (!context.server) return html;
+        return html.replace(/<meta\s+http-equiv=["']Content-Security-Policy["'][^>]*>\s*/i, "");
+      }
+    }
+  }, {
     name: "generate-versioned-service-worker",
     apply: "build",
     async closeBundle() {
