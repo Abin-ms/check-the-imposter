@@ -20,7 +20,8 @@ export default defineConfig({
         for (const item of await readdir(dir, { withFileTypes: true })) {
           const relative = prefix ? `${prefix}/${item.name}` : item.name;
           if (item.isDirectory()) await visit(path.join(dir, item.name), relative);
-          else if (relative !== "sw.js") files.push(relative);
+          // Cloudflare consumes _headers as deployment metadata and does not serve it.
+          else if (relative !== "sw.js" && relative !== "_headers") files.push(relative);
         }
       }
       await visit(root);
