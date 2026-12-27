@@ -13,6 +13,7 @@ export default function App() {
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [liveMessage, setLiveMessage] = useState("");
   const [error, setError] = useState("");
   const [results, setResults] = useState(null);
   const [activeTab, setActiveTab] = useState("notFollowingBack");
@@ -33,11 +34,17 @@ export default function App() {
     if (!files?.length) return;
     setLoading(true);
     setProgress(0);
+    setLiveMessage("Reading your export on this device.");
     const worker = new Worker(new URL("./import.worker.js", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }) => {
-      if (data.type === "progress") setProgress(Math.round(data.progress * 100));
+      if (data.type === "progress") {
+        const percent = Math.round(data.progress * 100);
+        setProgress(percent);
+        setLiveMessage(`Reading your export: ${percent} percent complete.`);
+      }
       if (data.type === "success") {
         setResults(data.result);
+        setLiveMessage(`${data.result.notFollowingBack.length.toLocaleString()} accounts don't follow you back. Results are ready.`);
         setActiveTab("notFollowingBack");
         setSearch("");
         setPage(1);
@@ -46,6 +53,7 @@ export default function App() {
       }
       if (data.type === "error") {
         setError(data.message);
+        setLiveMessage("Could not read those files. Check the error message.");
         setResults(null);
         setLoading(false);
         worker.terminate();
@@ -96,6 +104,7 @@ export default function App() {
 
   return (
     <main className={dark ? "app dark" : "app light"}>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">{liveMessage}</div>
       {updateAvailable && <div className="update-prompt" role="status">New version available. <button onClick={() => window.dispatchEvent(new Event("activate-app-update"))}>Reload</button></div>}
       <header className="topbar">
         <a className="brand" href="#" aria-label="Check the Imposter home">
@@ -117,9 +126,10 @@ export default function App() {
         <section className="upload-card">
           <div
             className={`dropzone ${dragging ? "dragging" : ""}`}
-            onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => { event.preventDefault(); setDragging(false); processFiles(event.dataTransfer.files); }}
+            onDragEnter={(event) => { event.preventDefault(); if (!dragging) setLiveMessage("Files are over the drop area. Release to analyze them."); setDragging(true); }}
+            onDragOver={(event) => event.preventDefault()}
+            onDragLeave={() => { setDragging(false); setLiveMessage("File drag left the drop area."); }}
+            onDrop={(event) => { event.preventDefault(); setDragging(false); setLiveMessage("Files dropped. Starting analysis."); processFiles(event.dataTransfer.files); }}
           >
             <div className="upload-icon">↑</div>
             <h2>{loading ? `Reading your export… ${progress}%` : "Drop your Instagram export here"}</h2>
