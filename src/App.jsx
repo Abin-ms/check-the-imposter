@@ -180,12 +180,6 @@ export default function App() {
           </div>
         </section>
       )}
-
-      <section className="trust-strip">
-        <div><span>◇</span><b>100% local</b><small>Files stay on your device</small></div>
-        <div><span>⊘</span><b>No login needed</b><small>Never share your password</small></div>
-        <div><span>⌁</span><b>Free & open source</b><small>No ads or subscriptions</small></div>
-      </section>
       <footer>
         <p>Check the Imposter is an independent project and is not affiliated with Instagram or Meta.</p>
         <p>Made for privacy. <a href="https://github.com/" target="_blank" rel="noopener noreferrer">Open-source project</a> · MIT Licence</p>
