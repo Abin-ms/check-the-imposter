@@ -1,8 +1,12 @@
-import JSZip from "jszip";
+import { Inflate, strFromU8 } from "fflate";
 
 export const MAX_FILE_BYTES = 100 * 1024 * 1024; // 100 MB per selected file
-const MAX_TOTAL_BYTES = 250 * 1024 * 1024;      // 250 MB across one import
-const MAX_EXPANDED_ZIP_BYTES = 250 * 1024 * 1024; // Limit ZIP expansion to reduce zip-bomb risk
+export const MAX_SELECTED_FILES = 100;
+export const MAX_ZIP_BYTES = 50 * 1024 * 1024;
+export const MAX_EXPANDED_ZIP_BYTES = 100 * 1024 * 1024;
+const MAX_ZIP_ENTRIES = 2000;
+const MAX_TOTAL_BYTES = 250 * 1024 * 1024;
+const ZIP_ROOT = "connections/followers_and_following/";
 
 function cleanUsername(value) {
   if (typeof value !== "string") return null;
@@ -104,44 +108,119 @@ function mergeUnique(records) {
   return [...byUsername.values()];
 }
 
+function isSafeZipPath(name) {
+  return !name.startsWith("/") && !name.includes("\\") &&
+    !name.split("/").some((part) => part === ".." || part === ".");
+}
+
 function isFollowerFile(name) {
-  return /(^|\/)followers(?:_\d+)?\.json$/i.test(name);
+  return /^followers(?:_\d+)?\.json$/i.test(name);
 }
 
 function isFollowingFile(name) {
-  return /(^|\/)following\.json$/i.test(name);
+  return /^following\.json$/i.test(name);
 }
 
-async function readZip(file) {
-  const zip = await JSZip.loadAsync(file, { checkCRC32: true });
-  const followerFiles = [];
-  let followingFile = null;
-  let expandedBytes = 0;
+function readU16(view, offset) { return view.getUint16(offset, true); }
+function readU32(view, offset) { return view.getUint32(offset, true); }
 
-  for (const [path, entry] of Object.entries(zip.files)) {
-    if (entry.dir) continue;
-    const normalized = path.replace(/\\/g, "/");
-    if (!isFollowerFile(normalized) && !isFollowingFile(normalized)) continue;
+async function findZipEntries(file) {
+  const tailStart = Math.max(0, file.size - 65557);
+  const tail = new DataView(await file.slice(tailStart).arrayBuffer());
+  let end = -1;
+  for (let i = tail.byteLength - 22; i >= 0; i--) {
+    if (readU32(tail, i) === 0x06054b50) { end = i; break; }
+  }
+  if (end < 0) throw new Error("This ZIP is missing its central directory or is not a supported ZIP file.");
+  const entryCount = readU16(tail, end + 10);
+  const directorySize = readU32(tail, end + 12);
+  const directoryOffset = readU32(tail, end + 16);
+  if (entryCount > MAX_ZIP_ENTRIES) throw new Error(`The ZIP contains more than ${MAX_ZIP_ENTRIES} entries.`);
+  if (directoryOffset + directorySize > file.size) throw new Error("The ZIP central directory is invalid.");
 
-    // JSZip exposes the central-directory uncompressed size on the entry.
-    // Check it before decompressing any selected JSON file.
-    const uncompressedSize = entry._data?.uncompressedSize ?? 0;
-    expandedBytes += uncompressedSize;
-    if (uncompressedSize > MAX_FILE_BYTES || expandedBytes > MAX_EXPANDED_ZIP_BYTES) {
-      throw new Error("The ZIP contains JSON data that expands beyond the safety limit. Request only Followers and following, then try again.");
+  const bytes = new DataView(await file.slice(directoryOffset, directoryOffset + directorySize).arrayBuffer());
+  const decoder = new TextDecoder();
+  const entries = [];
+  let offset = 0;
+  for (let i = 0; i < entryCount; i++) {
+    if (readU32(bytes, offset) !== 0x02014b50) throw new Error("The ZIP central directory is invalid.");
+    const flags = readU16(bytes, offset + 8);
+    const nameLength = readU16(bytes, offset + 28);
+    const extraLength = readU16(bytes, offset + 30);
+    const commentLength = readU16(bytes, offset + 32);
+    const localOffset = readU32(bytes, offset + 42);
+    const nameBytes = new Uint8Array(bytes.buffer, bytes.byteOffset + offset + 46, nameLength);
+    const name = decoder.decode(nameBytes);
+    const selectedPath = name.startsWith(ZIP_ROOT) ? name.slice(ZIP_ROOT.length) : "";
+    const selected = isSafeZipPath(name) && !name.endsWith("/") &&
+      selectedPath && !selectedPath.includes("/") &&
+      (isFollowerFile(selectedPath) || isFollowingFile(selectedPath));
+    if (selected) {
+      if (flags & 1) throw new Error("Password-protected ZIP entries are not supported.");
+      entries.push({ name, localOffset, compressedSize: readU32(bytes, offset + 20), method: readU16(bytes, offset + 10) });
     }
-    if (isFollowerFile(normalized)) followerFiles.push(entry);
-    if (isFollowingFile(normalized)) followingFile = entry;
+    offset += 46 + nameLength + extraLength + commentLength;
   }
+  if (entries.length > MAX_SELECTED_FILES) throw new Error(`The ZIP contains more than ${MAX_SELECTED_FILES} follower/following files.`);
+  return entries;
+}
+
+async function readZip(file, onProgress = () => {}) {
+  if (file.size > MAX_ZIP_BYTES) throw new Error("ZIP is over 50 MB. Export only Followers and following, then try again.");
+  const wanted = await findZipEntries(file);
+  const followerFiles = wanted.filter((entry) => isFollowerFile(entry.name.slice(ZIP_ROOT.length)));
+  const followingFile = wanted.find((entry) => isFollowingFile(entry.name.slice(ZIP_ROOT.length)));
   if (!followerFiles.length || !followingFile) {
-    throw new Error("This ZIP does not contain both followers_1.json (or followers.json) and following.json. Re-download Followers and following in JSON format.");
+    throw new Error(`This ZIP must contain followers_*.json and following.json under ${ZIP_ROOT}.`);
   }
 
-  const followers = [];
-  for (const entry of followerFiles) {
-    followers.push(...parseListJson(await entry.async("string"), entry.name));
+  const textByName = new Map();
+  let expanded = 0;
+  for (const entry of wanted) {
+    const local = new DataView(await file.slice(entry.localOffset, entry.localOffset + 30).arrayBuffer());
+    if (readU32(local, 0) !== 0x04034b50) throw new Error("The ZIP contains an invalid file header.");
+    const nameLength = readU16(local, 26);
+    const extraLength = readU16(local, 28);
+    const dataStart = entry.localOffset + 30 + nameLength + extraLength;
+    if (dataStart + entry.compressedSize > file.size) throw new Error("The ZIP entry extends beyond the archive.");
+    const chunks = [];
+    let length = 0;
+    const pushOutput = (chunk, final) => {
+      if (chunk) {
+        length += chunk.byteLength;
+        expanded += chunk.byteLength;
+        if (length > MAX_FILE_BYTES || expanded > MAX_EXPANDED_ZIP_BYTES) {
+          throw new Error("The ZIP contains JSON data larger than the 100 MB per-file or aggregate safety limit.");
+        }
+        chunks.push(chunk);
+      }
+      if (final) {
+        const output = new Uint8Array(length);
+        let at = 0;
+        for (const part of chunks) { output.set(part, at); at += part.byteLength; }
+        textByName.set(entry.name, strFromU8(output));
+      }
+    };
+    if (entry.method === 0) {
+      for (let start = dataStart; start < dataStart + entry.compressedSize; start += 64 * 1024) {
+        pushOutput(new Uint8Array(await file.slice(start, Math.min(start + 64 * 1024, dataStart + entry.compressedSize)).arrayBuffer()),
+          start + 64 * 1024 >= dataStart + entry.compressedSize);
+      }
+    } else if (entry.method === 8) {
+      const inflater = new Inflate();
+      inflater.ondata = pushOutput;
+      for (let start = dataStart; start < dataStart + entry.compressedSize; start += 64 * 1024) {
+        inflater.push(new Uint8Array(await file.slice(start, Math.min(start + 64 * 1024, dataStart + entry.compressedSize)).arrayBuffer()),
+          start + 64 * 1024 >= dataStart + entry.compressedSize);
+      }
+    } else {
+      throw new Error(`Unsupported ZIP compression method ${entry.method}.`);
+    }
   }
-  const following = parseListJson(await followingFile.async("string"), followingFile.name);
+  const followers = [];
+  for (const entry of followerFiles) followers.push(...parseListJson(textByName.get(entry.name) ?? "", entry.name));
+  const following = parseListJson(textByName.get(followingFile.name) ?? "", followingFile.name);
+  onProgress(1);
   return { followers: mergeUnique(followers), following: mergeUnique(following) };
 }
 
@@ -161,9 +240,12 @@ async function readIndividualFiles(files) {
   };
 }
 
-export async function importInstagramFiles(fileList) {
+export async function importInstagramFiles(fileList, onProgress = () => {}) {
   const files = [...fileList];
   if (!files.length) throw new Error("Choose an Instagram ZIP or JSON files first.");
+  if (files.length > MAX_SELECTED_FILES) throw new Error(`Select no more than ${MAX_SELECTED_FILES} files at a time.`);
+  const identities = files.map((file) => `${file.name.toLowerCase()}|${file.size}|${file.lastModified}`);
+  if (new Set(identities).size !== identities.length) throw new Error("The selection contains duplicate files. Select each export file only once.");
   const totalSize = files.reduce((sum, file) => sum + file.size, 0);
   if (files.some((file) => file.size > MAX_FILE_BYTES)) {
     throw new Error("A selected file is larger than the 100 MB safety limit. Try downloading only Followers and following.");
@@ -171,11 +253,12 @@ export async function importInstagramFiles(fileList) {
   if (totalSize > MAX_TOTAL_BYTES) throw new Error("The selected files exceed the 250 MB total safety limit.");
 
   if (files.length === 1 && /\.zip$/i.test(files[0].name)) {
-    return readZip(files[0]);
+    return readZip(files[0], onProgress);
   }
   if (files.some((file) => /\.zip$/i.test(file.name))) {
     throw new Error("Upload one ZIP by itself, or select individual JSON files. Do not mix ZIP and JSON files.");
   }
+  onProgress(0.2);
   return readIndividualFiles(files);
 }
 
