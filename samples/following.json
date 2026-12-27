@@ -1,0 +1,28 @@
+{
+  "relationships_following": [
+    {
+      "title": "alice",
+      "string_list_data": [
+        { "href": "https://www.instagram.com/alice/", "value": "alice", "timestamp": 1735689600 }
+      ]
+    },
+    {
+      "title": "bob",
+      "string_list_data": [
+        { "href": "https://www.instagram.com/bob/", "value": "bob", "timestamp": 1736035200 }
+      ]
+    },
+    {
+      "title": "charlie",
+      "string_list_data": [
+        { "href": "https://www.instagram.com/charlie/", "value": "charlie", "timestamp": 1735776000 }
+      ]
+    },
+    {
+      "title": "duplicate",
+      "string_list_data": [
+        { "href": "https://www.instagram.com/duplicate/", "value": "duplicate", "timestamp": 1735862400 }
+      ]
+    }
+  ]
+}
