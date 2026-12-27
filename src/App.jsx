@@ -145,7 +145,7 @@ export default function App() {
               hidden
               onChange={(event) => processFiles(event.target.files)}
             />
-            <small>ZIP or JSON · 100 MB per file · processed on this device</small>
+            <small>ZIP up to 50 MB, or JSON up to 100 MB per file · processed on this device</small>
           </div>
           {error && <div className="error-box" role="alert"><b>Couldn't read those files</b><span>{error}</span></div>}
           <div className="howto">
