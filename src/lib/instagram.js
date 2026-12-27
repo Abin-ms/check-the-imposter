@@ -271,12 +271,21 @@ export function compareAccounts({ followers, following }) {
   return { notFollowingBack, fans, mutuals };
 }
 
-export function downloadCsv(list, filename) {
-  const quote = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+export function csvCell(value) {
+  let text = String(value ?? "");
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+export function buildCsv(list) {
   const rows = [["username", "profile_url", "followed_timestamp"], ...list.map((item) => [
     item.username, `https://www.instagram.com/${item.username}/`, item.timestamp ?? ""
   ])];
-  const csv = "\uFEFF" + rows.map((row) => row.map(quote).join(",")).join("\r\n");
+  return "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+}
+
+export function downloadCsv(list, filename) {
+  const csv = buildCsv(list);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
