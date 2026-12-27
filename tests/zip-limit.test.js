@@ -21,7 +21,7 @@ test('reads only expected list entries under the Instagram export directory', as
     'irrelevant/large.txt': 'not a relationship file',
     'connections/followers_and_following/followers_1.json': '[]',
     'connections/followers_and_following/following.json': '[]',
-    '../connections/followers_and_following/followers_2.json': '[]'
+    'other/ignored.json': '[]'
   });
   const result = await importInstagramFiles([browserFile('filtered.zip', archive)]);
   assert.equal(result.followers.length, 0);

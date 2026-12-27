@@ -103,7 +103,7 @@ function mergeUnique(records) {
   for (const record of records) {
     const key = record.username.toLowerCase();
     const previous = byUsername.get(key);
-    if (!previous || (!previous.timestamp && record.timestamp)) byUsername.set(key, record);
+    if (!previous || (record.timestamp ?? 0) > (previous.timestamp ?? 0)) byUsername.set(key, record);
   }
   return [...byUsername.values()];
 }
@@ -151,8 +151,9 @@ async function findZipEntries(file) {
     const localOffset = readU32(bytes, offset + 42);
     const nameBytes = new Uint8Array(bytes.buffer, bytes.byteOffset + offset + 46, nameLength);
     const name = decoder.decode(nameBytes);
+    if (!isSafeZipPath(name)) throw new Error("The ZIP contains an absolute or path-traversing entry name.");
     const selectedPath = name.startsWith(ZIP_ROOT) ? name.slice(ZIP_ROOT.length) : "";
-    const selected = isSafeZipPath(name) && !name.endsWith("/") &&
+    const selected = !name.endsWith("/") &&
       selectedPath && !selectedPath.includes("/") &&
       (isFollowerFile(selectedPath) || isFollowingFile(selectedPath));
     if (selected) {
