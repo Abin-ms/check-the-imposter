@@ -162,29 +162,6 @@ a:focus-visible {
     font-weight: var(--font-weight-semibold);
 }
 
-.theme-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    font-size: var(--font-size-small);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-muted);
-}
-
-.theme-toggle:hover {
-    border-color: var(--color-border-hover);
-    color: var(--color-text);
-}
-
-.theme-toggle svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-}
-
 .main {
     max-width: var(--max-width);
     margin: 0 auto;
@@ -957,11 +934,6 @@ footer a:hover {
 
     .brand {
         font-size: var(--font-size-lg);
-    }
-
-    .theme-toggle {
-        padding: var(--space-2) var(--space-3);
-        font-size: var(--font-size-caption);
     }
 
     .main {
