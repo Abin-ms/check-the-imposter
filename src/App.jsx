@@ -203,7 +203,6 @@ export default function App() {
 
               <div className="filters">
                 <label className="search-box">
-                  <span>🔍</span>
                   <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search usernames…" />
                 </label>
                 <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} aria-label="Sort accounts" className="sort-select">
