@@ -75,6 +75,6 @@ Cloudflare Pages is also supported as a static host. Use `npm ci && npm test && 
 
 This project is free, open source, and ad-free, and is licensed under the MIT Licence; see [LICENSE](LICENSE). This project is an independent, unofficial tool and is not affiliated with, endorsed by, or sponsored by Instagram or Meta.
 
-## Sample data
+## Sample data.
 
 Synthetic examples are available in `samples/fake-demo/` and `samples/fake-instagram-export.zip`. The ZIP demo is expected to show `demo_bob` as not following back, `demo_diana` as a fan, and `demo_alice` and `demo_charlie` as mutuals. Do not use the other sample files as proof that real accounts are represented.
