@@ -123,7 +123,7 @@ export default function App() {
             </div>
 
             <div className="privacy-note">
-              <span>🔒</span>
+          
               <strong>Private by design.</strong> Files are processed locally in your browser. Nothing is uploaded, and no Instagram login is required.
             </div>
 
@@ -247,24 +247,6 @@ export default function App() {
             </div>
           </section>
         )}
-
-        <section className="section trust-strip">
-          <div className="trust-item">
-            <span>🔒</span>
-            <b>100% local</b>
-            <small>Files stay on your device</small>
-          </div>
-          <div className="trust-item">
-            <span>🔑</span>
-            <b>No login needed</b>
-            <small>Never share your password</small>
-          </div>
-          <div className="trust-item">
-            <span>📄</span>
-            <b>Free & open source</b>
-            <small>No ads or subscriptions</small>
-          </div>
-        </section>
 
         <footer>
           <p>Check the Imposter is an independent project and is not affiliated with Instagram or Meta.</p>
