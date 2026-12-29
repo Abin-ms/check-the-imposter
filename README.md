@@ -35,7 +35,30 @@ npm install
 npm run dev
 ```
 
-## Run with Docker
+## Deploy
+
+### GitHub Pages
+
+The GitHub Actions workflow deploys the project page from `main`. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Its workflow sets `GITHUB_PAGES=true`, so assets, the manifest, and the service worker use `/check-the-imposter/`. To create that build locally, run `GITHUB_PAGES=true npm run build` (PowerShell: `$env:GITHUB_PAGES='true'; npm run build`).
+
+### Cloudflare Workers
+
+This repository includes `wrangler.jsonc` for a Worker with static assets. In Cloudflare, open **Workers & Pages → Create application → Workers → Connect to Git** (the dashboard may label this **Create Worker** or **Connect Git repository**). Select `abin-ms/check-the-imposter`, production branch `main`, and repository root `/`. In the build settings use:
+
+```text
+Build command: npm ci && npm test && npm run build
+Deploy command: npx wrangler deploy
+Root directory: /
+Static assets directory: ./dist (set in wrangler.jsonc)
+```
+
+The Wrangler config points at `./dist`; leave `GITHUB_PAGES` unset so Vite builds for `/`. `public/_headers` is copied into `dist/_headers` and supplies the response security and cache headers. Save and deploy. Cloudflare Workers Builds creates and manages its deployment token; no API token or secret needs to be committed or added to GitHub. If you instead deploy from GitHub Actions, create a Cloudflare API token with Workers Scripts edit permission and account ID, then store them as repository Actions secrets (for example `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`) and use Wrangler's GitHub Action.
+
+For a custom domain, first add the domain to Cloudflare and set up its DNS zone/nameservers. After the first Worker deployment, open **Workers & Pages → followcheck → Settings → Domains & Routes → Add → Custom domain**, then enter the domain and confirm. Cloudflare creates the DNS record and provisions TLS. No custom domain was supplied for this setup, so the default `*.workers.dev` address is suitable initially. Dashboard labels can vary slightly by account rollout; the current Workers Builds configuration labels are **Build command**, **Deploy command**, and **Root directory**.
+
+### Docker
+
+Build and run the nginx image locally:
 
 ```sh
 docker build -t followcheck .
@@ -44,7 +67,7 @@ docker run --rm -p 8081:80 followcheck
 
 Open [http://localhost:8081](http://localhost:8081).
 
-## Docker Compose
+Or use Docker Compose:
 
 ```sh
 docker compose up --build
@@ -64,12 +87,6 @@ Run the automated tests and production build with:
 npm test
 npm run build
 ```
-
-## Deployment
-
-GitHub Pages deployment is configured in `.github/workflows/deploy.yml`. It builds the app with the project-page base path and deploys the artifact when changes reach `main`. Enable GitHub Pages with GitHub Actions in the repository settings.
-
-Cloudflare Pages is also supported as a static host. Use `npm ci && npm test && npm run build` as the build command and `dist` as the output directory; leave `GITHUB_PAGES` unset for the root path. Cloudflare Pages reads the security headers from `public/_headers`.
 
 ## Licence and disclaimer
 
