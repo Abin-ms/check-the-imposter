@@ -81,7 +81,7 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="#" aria-label="Check the Imposter home">
           <span className="brand-mark">“</span>
-          <span>check the <b>imposter</b></span>
+          <span>Find that <b>Unfollower</b></span>
         </a>
       </header>
 
