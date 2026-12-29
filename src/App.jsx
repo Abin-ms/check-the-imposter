@@ -79,8 +79,13 @@ export default function App() {
   return (
     <main className="app">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Check the Imposter home">
-          <span className="brand-mark">“</span>
+        <a className="brand" href="#" aria-label="Find that Unfollower home">
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="10.8" cy="10.8" r="6.3" />
+              <path d="m15.4 15.4 4.1 4.1" />
+            </svg>
+          </span>
           <span>Find that <b>Unfollower</b></span>
         </a>
       </header>
