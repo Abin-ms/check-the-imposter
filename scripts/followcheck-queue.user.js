@@ -1,8 +1,8 @@
 // Untested against future Instagram layouts; assumes an English interface.
-// FollowCheck queue helper only navigates after you click Instagram's Unfollow button.
+// Find That Unfollower queue helper only navigates after you click Instagram's Unfollow button.
 // It never clicks, simulates events, logs in, or calls Instagram APIs.
 // ==UserScript==
-// @name         FollowCheck Queue Helper
+// @name         Find That Unfollower Queue Helper
 // @namespace    https://github.com/abin-ms/check-the-imposter
 // @version      1.1.0
 // @description  Open queued profiles after your own Unfollow clicks.
@@ -29,7 +29,7 @@
     boxShadow: "0 12px 36px rgba(0,0,0,.42)", backdropFilter: "blur(12px)"
   });
   const heading = document.createElement("div");
-  heading.textContent = "FollowCheck queue";
+  heading.textContent = "Find That Unfollower queue";
   Object.assign(heading.style, { fontSize: "14px", fontWeight: "700", letterSpacing: ".01em", marginBottom: "10px" });
   const fileRow = document.createElement("div");
   Object.assign(fileRow.style, { display: "flex", alignItems: "center", gap: "9px", minWidth: "0" });

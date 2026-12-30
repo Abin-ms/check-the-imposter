@@ -1,6 +1,6 @@
-# Check the Imposter
+# Find That Unfollower
 
-Check the Imposter compares the followers and following lists from your Instagram information export. It identifies accounts that do not follow you back, accounts that follow you but you do not follow, and mutual followers.
+Find That Unfollower compares the followers and following lists from your Instagram information export. It identifies accounts that do not follow you back, accounts that follow you but you do not follow, and mutual followers.
 
 ## Features
 

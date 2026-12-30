@@ -1,6 +1,6 @@
 {
-  "name": "Check the Imposter",
-  "short_name": "Imposter Check",
+  "name": "Find That Unfollower",
+  "short_name": "Find Unfollower",
   "description": "Private, on-device Instagram follower comparison.",
   "start_url": "./",
   "scope": "./",

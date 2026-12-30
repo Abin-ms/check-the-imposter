@@ -217,6 +217,12 @@ export default function App() {
                   </button>
                 </div>
               </div>
+              {activeTab === "notFollowingBack" && (
+                <details className="queue-mobile-help">
+                  <summary>Using a phone?</summary>
+                  <p>The queue export works on your phone. The Find That Unfollower panel that opens the next profile needs a compatible browser extension(Tampermonkey) and userscript; it is not available in the Chrome app on phones. You can still open profiles from the exported list and choose what to do yourself. The helper never clicks Unfollow for you.</p>
+                </details>
+              )}
 
               <div className="filters">
                 <label className="search-box">
@@ -270,7 +276,7 @@ export default function App() {
         )}
 
         <footer>
-          <p>Check the Imposter is an independent project and is not affiliated with Instagram or Meta.</p>
+          <p>Find That Unfollower is an independent project and is not affiliated with Instagram or Meta.</p>
           <p>Made for privacy. <a href="https://github.com/" target="_blank" rel="noopener noreferrer">Open-source project</a> · MIT Licence</p>
         </footer>
       </div>

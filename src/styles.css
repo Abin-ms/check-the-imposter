@@ -644,6 +644,10 @@ p {
     align-items: center;
 }
 
+.queue-mobile-help {
+    display: none;
+}
+
 .filters {
     display: flex;
     gap: var(--space-3);
@@ -980,6 +984,27 @@ footer a:hover {
     .list-actions {
         width: 100%;
         justify-content: space-between;
+    }
+
+    .queue-mobile-help {
+        display: block;
+        padding: 0 var(--space-5) var(--space-4);
+        color: var(--color-text-muted);
+        font-size: var(--font-size-small);
+    }
+
+    .queue-mobile-help summary {
+        width: fit-content;
+        color: var(--color-accent);
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .queue-mobile-help p {
+        max-width: 42rem;
+        margin: var(--space-2) 0 0;
+        line-height: 1.5;
     }
 
     .filters {
