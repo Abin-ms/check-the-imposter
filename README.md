@@ -8,11 +8,16 @@ Check the Imposter compares the followers and following lists from your Instagra
 - Import split `followers_*.json` files together with `following.json`.
 - View not following back, fans, and mutual followers.
 - Search and sort account lists, paginate results, and export CSV files.
+- Mark accounts to keep and export a filtered plain-text queue for manual unfollowing.
 - Installable PWA with offline app shell, responsive themes, and file size and format validation.
 
 ## Privacy
 
 Instagram export files are processed locally in your browser by the application. No Instagram login is required, and the project has no processing backend, Instagram API integration, scraping, analytics, or tracking. The application does not intentionally upload selected files to a server. Profile links contact Instagram only when you choose to open one.
+
+## Manual queue helper
+
+On **Not following back**, mark accounts to keep and choose **Export for queue** to download usernames matching the current search. The optional Tampermonkey userscript opens the next profile only after you click Instagram's **Unfollow** button yourself. It does not click for you or automate unfollowing. See [the queue helper guide](docs/queue-helper.md) for installation and use. Unfollowing many accounts quickly, even by hand, can trigger Instagram "action blocked" limits. Use small batches and stop if a warning appears. Use is at your own risk. This project is not affiliated with Instagram or Meta.
 
 ## Download Instagram data
 

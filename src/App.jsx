@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { compareAccounts, downloadCsv, importInstagramFiles } from "./lib/instagram.js";
+import { compareAccounts, downloadCsv, downloadQueueList, importInstagramFiles } from "./lib/instagram.js";
 
 const TABS = [
   { id: "notFollowingBack", label: "Not following back", description: "You follow them, but they don't follow you." },
@@ -21,6 +21,14 @@ export default function App() {
   const [sort, setSort] = useState("alpha");
   const [page, setPage] = useState(1);
   const [selectedFiles, setSelectedFiles] = useState([]);
+  const [keepList, setKeepList] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("followcheck-keep-list") || "[]"); } catch { return []; }
+  });
+
+  function updateKeepList(next) {
+    setKeepList(next);
+    localStorage.setItem("followcheck-keep-list", JSON.stringify(next));
+  }
 
   async function processFiles(files) {
     setError("");
@@ -182,7 +190,7 @@ export default function App() {
             </div>
 
             <div className="dataset-note">
-              Compared {results.totalFollowing.toLocaleString()} following against {results.totalFollowers.toLocaleString()} followers. Duplicate usernames were removed.
+              Compared {results.totalFollowing.toLocaleString()} following against {results.totalFollowers.toLocaleString()} followers. Duplicate usernames were removed. Deleted-account placeholders are hidden from Not following back results.
             </div>
 
             <div className="tabs" role="tablist" aria-label="Account lists">
@@ -200,6 +208,10 @@ export default function App() {
                   <p>{TABS.find((tab) => tab.id === activeTab).description}</p>
                 </div>
                 <div className="list-actions">
+                  {activeTab === "notFollowingBack" && <>
+                    <button className="secondary-button" onClick={() => downloadQueueList(filtered, "", keepList)}>Export for queue</button>
+                    <button className="secondary-button" disabled={!keepList.length} onClick={() => updateKeepList([])}>Clear keep-list</button>
+                  </>}
                   <button className="secondary-button csv-button" onClick={() => downloadCsv(current, `${activeTab}.csv`)}>
                     <span>↓</span> Export CSV
                   </button>
@@ -227,6 +239,11 @@ export default function App() {
                           <a href={`https://www.instagram.com/${encodeURIComponent(item.username)}/`} target="_blank" rel="noopener noreferrer">{item.username}</a>
                           <small>{item.timestamp ? `Followed ${new Date(item.timestamp * 1000).toLocaleDateString()}` : "Instagram profile"}</small>
                         </div>
+                        {activeTab === "notFollowingBack" && <button className="secondary-button" aria-pressed={keepList.some((name) => name.toLowerCase() === item.username.toLowerCase())}
+                          onClick={() => {
+                            const isKept = keepList.some((name) => name.toLowerCase() === item.username.toLowerCase());
+                            updateKeepList(isKept ? keepList.filter((name) => name.toLowerCase() !== item.username.toLowerCase()) : [...keepList, item.username]);
+                          }}>{keepList.some((name) => name.toLowerCase() === item.username.toLowerCase()) ? "Kept" : "Keep"}</button>}
                         <a className="profile-link" href={`https://www.instagram.com/${encodeURIComponent(item.username)}/`} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.username} on Instagram`}>→</a>
                       </div>
                     ))}

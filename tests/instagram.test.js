@@ -30,6 +30,14 @@ test('fake ZIP is importable and produces deterministic demo results', async () 
   assert.deepEqual(names(result.mutuals), ['demo_alice', 'demo_charlie']);
 });
 
+test('deleted-account placeholders are excluded from not-following-back results', () => {
+  const result = compareAccounts({
+    followers: [],
+    following: [{ username: 'regular_account' }, { username: '__deleted__abc123' }]
+  });
+  assert.deepEqual(names(result.notFollowingBack), ['regular_account']);
+});
+
 test('merges multiple follower parts and removes duplicates ignoring case', async () => {
   const source = await importInstagramFiles([
     jsonFile('followers_1.json', [account('Alice', 1)]),

@@ -272,7 +272,8 @@ export async function importInstagramFiles(fileList, onProgress = () => {}) {
 export function compareAccounts({ followers, following }) {
   const followerMap = new Map(followers.map((x) => [x.username.toLowerCase(), x]));
   const followingMap = new Map(following.map((x) => [x.username.toLowerCase(), x]));
-  const notFollowingBack = following.filter((x) => !followerMap.has(x.username.toLowerCase()));
+  // Instagram exports can represent deleted accounts with a __deleted__ username placeholder.
+  const notFollowingBack = following.filter((x) => !/^__deleted__/i.test(x.username) && !followerMap.has(x.username.toLowerCase()));
   const fans = followers.filter((x) => !followingMap.has(x.username.toLowerCase()));
   const mutuals = following.filter((x) => followerMap.has(x.username.toLowerCase()));
   return { notFollowingBack, fans, mutuals };
@@ -289,6 +290,26 @@ export function buildCsv(list) {
     item.username, `https://www.instagram.com/${item.username}/`, item.timestamp ?? ""
   ])];
   return "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+}
+
+export function buildQueueList(list, search = "", keepList = []) {
+  const query = search.trim().replace(/^@/, "").toLowerCase();
+  const kept = new Set(keepList.map((name) => name.toLowerCase()));
+  return list
+    .filter((item) => /^[A-Za-z0-9._]{1,30}$/.test(item.username) && item.username.toLowerCase().includes(query) && !kept.has(item.username.toLowerCase()))
+    .map((item) => item.username)
+    .join("\n");
+}
+
+export function downloadQueueList(list, search = "", keepList = []) {
+  const text = buildQueueList(list, search, keepList);
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = "not-following-back.txt";
+  anchor.click();
+  URL.revokeObjectURL(objectUrl);
 }
 
 export function downloadCsv(list, filename) {
