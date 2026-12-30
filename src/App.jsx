@@ -11,6 +11,41 @@ const PAGE_SIZE = 50;
 const UPLOAD_ICON = "↟";
 
 export default function App() {
+  const [opening, setOpening] = useState(false);
+  const showApp = new URLSearchParams(window.location.search).get("app") === "1";
+  if (showApp) return <MainApp />;
+
+  function openApp(event) {
+    event.preventDefault();
+    if (opening) return;
+    setOpening(true);
+    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 560;
+    window.setTimeout(() => {
+      window.location.href = `${import.meta.env.BASE_URL}?app=1`;
+    }, delay);
+  }
+
+  return <LandingPage opening={opening} onOpen={openApp} />;
+}
+
+function LandingPage({ opening, onOpen }) {
+  return (
+    <main className={`landing-page${opening ? " is-opening" : ""}`}>
+      <h1 className="sr-only">Find That Unfollower</h1>
+      <img
+        className="landing-cover"
+        src={`${import.meta.env.BASE_URL}find-that-unfollower-cover.jpg`}
+        alt="Find That Unfollower cover showing a private follower comparison on a laptop, with a queue export and next-profile helper illustration."
+      />
+      <a className="landing-continue" href={`${import.meta.env.BASE_URL}?app=1`} onClick={onOpen} aria-label="Open the app" title="Open the app">
+        <span className="landing-arrow" aria-hidden="true">→</span>
+      </a>
+      <p className="landing-privacy">Your Instagram export is processed on your device.</p>
+    </main>
+  );
+}
+
+function MainApp() {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -87,7 +122,7 @@ export default function App() {
   return (
     <main className="app">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Find that Unfollower home">
+        <a className="brand" href={import.meta.env.BASE_URL} aria-label="Find That Unfollower home">
           <span className="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <circle cx="10.8" cy="10.8" r="6.3" />
