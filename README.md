@@ -87,13 +87,37 @@ Instagram export files are processed locally by the website. The userscript stor
 
 ## For contributors
 
+### Set up and check a change
+
 Requirements: Node.js 20+ and npm.
 
 ```sh
-npm install
-npm test
-npm run build
+npm ci
 npm run dev
 ```
+
+Before opening a pull request, run:
+
+```sh
+npm test
+npm run build
+```
+
+### Project map
+
+- `src/App.jsx` contains the main interface, import flow, result lists, keep-list, and export controls.
+- `src/lib/instagram.js` imports supported Instagram JSON/ZIP files, compares account lists, and builds CSV and queue exports.
+- `src/styles.css` contains the app styles and responsive layouts.
+- `scripts/followcheck-queue.user.js` is the optional Tampermonkey queue helper.
+- `tests/` contains Node test files. `samples/fake-demo/` and `samples/fake-instagram-export.zip` contain synthetic data for development.
+- `nginx.conf` and `public/_headers` define deployment security headers.
+
+### Contribution guidelines
+
+- Keep Instagram export parsing and comparison in the browser. Do not add a backend, Instagram login, credential handling, scraping, Instagram API calls, analytics, or tracking.
+- Never commit real Instagram exports or usernames. Use only synthetic fixtures in tests and `samples/`.
+- Keep the userscript manual: it may open the next profile after a user's own click, but must never click Instagram controls, simulate events, or add randomized delays or detection-evasion behavior.
+- Add or update focused tests for changes to parsing, comparison, or export behavior.
+- Preserve the security headers in `nginx.conf` and `public/_headers` when changing deployment files.
 
 The project is licensed under the MIT Licence; see [LICENSE](LICENSE). Synthetic examples are available in `samples/fake-demo/` and `samples/fake-instagram-export.zip`.
